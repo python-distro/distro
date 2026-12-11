@@ -52,27 +52,37 @@ curl -O https://raw.githubusercontent.com/python-distro/distro/master/src/distro
 
 ## Usage
 
-```bash
-$ distro
-Name: Antergos Linux
-Version: 2015.10 (ISO-Rolling)
-Codename: ISO-Rolling
+Run `distro` for a human-readable summary of the current system, or
+`distro --json` (short form `-j`) for structured output.
 
-$ distro -j
+Use `--root-dir` (short form `-r`) to read distribution release files under
+a different root. For example, from this project's source checkout with
+`distro` installed, both commands below read the same Fedora test fixture:
+
+```console
+$ distro --root-dir tests/resources/cli/fedora30
+Name: Fedora 30 (Thirty)
+Version: 30
+Codename:
+
+$ distro --json --root-dir tests/resources/cli/fedora30
 {
-    "codename": "ISO-Rolling",
-    "id": "antergos",
-    "like": "arch",
-    "version": "16.9",
+    "codename": "",
+    "id": "fedora",
+    "like": "",
+    "version": "30",
     "version_parts": {
         "build_number": "",
-        "major": "16",
-        "minor": "9"
+        "major": "30",
+        "minor": ""
     }
 }
+```
 
+The Python API also reports the current system by default. For example, on
+CentOS Linux 8:
 
-$ python
+```pycon
 >>> import distro
 >>> distro.name(pretty=True)
 'CentOS Linux 8'
