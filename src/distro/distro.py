@@ -1196,10 +1196,14 @@ class LinuxDistribution:
                 line = line.strip()
                 if not line or line.startswith("#"):
                     continue
-                if "=" in line:
-                    k, v = line.split("=", 1)
-                    clean_v = v.strip("'\"")
-                    tokens.append(f"{k}={clean_v}")
+                # Preserve normal quoting and comments on unaffected lines.
+                try:
+                    tokens.extend(shlex.split(line, comments=True))
+                except ValueError:
+                    if "=" in line:
+                        k, v = line.split("=", 1)
+                        clean_v = v.strip("'\"")
+                        tokens.append(f"{k}={clean_v}")
 
         for token in tokens:
             # At this point, all shell-like parsing has been done (i.e.

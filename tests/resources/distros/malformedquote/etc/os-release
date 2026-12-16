@@ -1,0 +1,5 @@
+NAME="Example Linux"
+PRETTY_NAME="Example Linux #1" # display name
+ID=example
+VERSION_ID="4.2"
+VENDOR_NAME="unfinished
