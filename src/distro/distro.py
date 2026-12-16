@@ -1444,7 +1444,8 @@ class LinuxDistribution:
         Returns:
             A dictionary containing all information items.
         """
-        matches = _DISTRO_RELEASE_CONTENT_REVERSED_PATTERN.match(line.strip()[::-1])
+        line = line.strip()
+        matches = _DISTRO_RELEASE_CONTENT_REVERSED_PATTERN.match(line[::-1])
         distro_info = {}
         if matches:
             # regexp ensures non-None
@@ -1454,7 +1455,7 @@ class LinuxDistribution:
             if matches.group(1):
                 distro_info["codename"] = matches.group(1)[::-1]
         elif line:
-            distro_info["name"] = line.strip()
+            distro_info["name"] = line
         return distro_info
 
 
