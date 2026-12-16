@@ -1417,6 +1417,20 @@ class TestOverall(DistroTestCase):
             assert distro_info[key] == value
         return distro_info
 
+    def test_malformedquote_release(self) -> None:
+        self._test_outcome(
+            {
+                "id": "example",
+                "name": "Example Linux",
+                "pretty_name": "Example Linux #1",
+                "version": "4.2",
+                "pretty_version": "4.2",
+                "best_version": "4.2",
+                "major_version": "4",
+                "minor_version": "2",
+            }
+        )
+
     def test_arch_release(self) -> None:
         desired_outcome = {
             "id": "arch",
@@ -2646,6 +2660,20 @@ class TestOSReleaseParsing:
         )
         assert props.get("key1", None) is None
         assert props.get("key2", None) == "value  2"
+
+    def test_valid_lines_around_unclosed_quote(self) -> None:
+        props = self._get_props(
+            'NAME="Sample #1" # ignored\n'
+            'BROKEN="unfinished\n'
+            'ID=sample # ignored\n'
+            'PRETTY_NAME="The \\"Sample\\" OS"\n'
+        )
+        assert props == {
+            "name": "Sample #1",
+            "broken": "unfinished",
+            "id": "sample",
+            "pretty_name": 'The "Sample" OS',
+        }
 
     def test_kx_03_unclosed_quotes(self) -> None:
         props = self.distro._parse_os_release_content(
