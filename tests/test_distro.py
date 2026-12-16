@@ -1417,6 +1417,22 @@ class TestOverall(DistroTestCase):
             assert distro_info[key] == value
         return distro_info
 
+    def test_blankrelease_skips_whitespace_only_candidate(self) -> None:
+        # A newline in arch-release should behave like an empty marker file.
+        self._test_outcome(
+            {
+                "id": "fedora",
+                "name": "Fedora",
+                "pretty_name": "Fedora 40 (Forty)",
+                "version": "40",
+                "pretty_version": "40 (Forty)",
+                "best_version": "40",
+                "codename": "Forty",
+                "major_version": "40",
+            }
+        )
+        self._test_release_file_info("fedora-release", {"id": "fedora"})
+
     def test_arch_release(self) -> None:
         desired_outcome = {
             "id": "arch",
