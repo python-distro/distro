@@ -30,7 +30,6 @@ access to OS distribution information is needed. See `Python issue 1322
 
 import argparse
 import json
-import logging
 import os
 import re
 import shlex
@@ -1463,10 +1462,6 @@ _distro = LinuxDistribution()
 
 
 def main() -> None:
-    logger = logging.getLogger(__name__)
-    logger.setLevel(logging.DEBUG)
-    logger.addHandler(logging.StreamHandler(sys.stdout))
-
     parser = argparse.ArgumentParser(description="OS distro info tool")
     parser.add_argument(
         "--version", "-v", action="version", version=f"%(prog)s {__version__}"
@@ -1500,13 +1495,13 @@ def main() -> None:
         dist = _distro
 
     if args.json:
-        logger.info(json.dumps(dist.info(), indent=4, sort_keys=True))
+        print(json.dumps(dist.info(), indent=4, sort_keys=True))
     else:
-        logger.info("Name: %s", dist.name(pretty=True))
+        print("Name:", dist.name(pretty=True))
         distribution_version = dist.version(pretty=True)
-        logger.info("Version: %s", distribution_version)
+        print("Version:", distribution_version)
         distribution_codename = dist.codename()
-        logger.info("Codename: %s", distribution_codename)
+        print("Codename:", distribution_codename)
 
 
 if __name__ == "__main__":
