@@ -29,6 +29,7 @@ access to OS distribution information is needed. See `Python issue 1322
 """
 
 import argparse
+import io
 import json
 import logging
 import os
@@ -672,6 +673,22 @@ except ImportError:
             return ret
 
 
+# A comment, single-quoted string, escaped character or double-quoted string
+_SHELL_TOKEN = re.compile(r"""#[^\n]*|'[^']*'|\\.|"(?:\\.|[^"\\])*\"""", re.DOTALL)
+
+
+def _unescape_double_quoted(match: "re.Match[str]") -> str:
+    token = match.group()
+    if not token.startswith('"'):
+        return token
+    return re.sub(
+        r"\\(.)",
+        lambda m: m.group(1) if m.group(1) in "$`" else m.group(),
+        token,
+        flags=re.DOTALL,
+    )
+
+
 class LinuxDistribution:
     """
     Provides information about a OS distribution.
@@ -1185,6 +1202,10 @@ class LinuxDistribution:
             A dictionary containing all information items.
         """
         props = {}
+        # os-release also escapes "$" and "`" in double quotes, which shlex
+        # leaves alone, so drop those backslashes first.
+        content = _SHELL_TOKEN.sub(_unescape_double_quoted, lines.read())
+        lines = io.StringIO(content)
         try:
             lexer = shlex.shlex(lines, posix=True)
             lexer.whitespace_split = True
