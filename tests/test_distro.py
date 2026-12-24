@@ -2797,10 +2797,7 @@ class TestRepr:
 def test_os_release_escaped_dollar_and_backtick() -> None:
     props = distro.LinuxDistribution._parse_os_release_content(
         io.StringIO(
-            '# a "comment\n'
-            'A="Cost \\$5 \\`x\\`"\n'
-            "B='\\$5'\n"
-            'C="\\\\$HOME"\n'
+            '# a "comment\n' 'A="Cost \\$5 \\`x\\`"\n' "B='\\$5'\n" 'C="\\\\$HOME"\n'
         )
     )
     assert props == {"a": "Cost $5 `x`", "b": "\\$5", "c": "\\$HOME"}
