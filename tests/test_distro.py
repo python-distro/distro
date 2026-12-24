@@ -2791,3 +2791,16 @@ class TestRepr:
             ):
                 continue
             assert f"{attr}=" in repr_str
+
+
+@pytest.mark.skipif(not IS_LINUX, reason="Irrelevant on non-linux")
+def test_os_release_escaped_dollar_and_backtick() -> None:
+    props = distro.LinuxDistribution._parse_os_release_content(
+        io.StringIO(
+            '# a "comment\n'
+            'A="Cost \\$5 \\`x\\`"\n'
+            "B='\\$5'\n"
+            'C="\\\\$HOME"\n'
+        )
+    )
+    assert props == {"a": "Cost $5 `x`", "b": "\\$5", "c": "\\$HOME"}
