@@ -1,0 +1,5 @@
+#!/bin/bash
+echo "Distributor ID: Ubuntu"
+echo "Description:    n/a"
+echo "Release:        24.04"
+echo "Codename:       noble"
