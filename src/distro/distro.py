@@ -318,9 +318,8 @@ def name(pretty: bool = False) -> str:
       - the value of the "Description" attribute returned by the lsb_release
         command,
 
-      - the value of the "<name>" field of the distro release file, appended
-        with the value of the pretty version ("<version_id>" and "<codename>"
-        fields) of the distro release file, if available.
+      - the non-pretty name determined by the lookup hierarchy above, appended
+        with the value of the pretty version, if both are available.
     """
     return _distro.name(pretty)
 
@@ -890,21 +889,22 @@ class LinuxDistribution:
 
         For details, see :func:`distro.name`.
         """
+        if pretty:
+            name = self.os_release_attr("pretty_name") or self.lsb_release_attr(
+                "description"
+            )
+            if name:
+                return name
         name = (
             self.os_release_attr("name")
             or self.lsb_release_attr("distributor_id")
             or self.distro_release_attr("name")
             or self._uname_attr("name")
         )
-        if pretty:
-            name = self.os_release_attr("pretty_name") or self.lsb_release_attr(
-                "description"
-            )
-            if not name:
-                name = self.distro_release_attr("name") or self._uname_attr("name")
-                version = self.version(pretty=True)
-                if version:
-                    name = f"{name} {version}"
+        if pretty and name:
+            version = self.version(pretty=True)
+            if version:
+                name = f"{name} {version}"
         return name or ""
 
     def version(self, pretty: bool = False, best: bool = False) -> str:

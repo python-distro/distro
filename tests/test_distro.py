@@ -18,8 +18,10 @@ import json
 import os
 import subprocess
 import sys
+from pathlib import Path
 from types import FunctionType
 from typing import Any, Dict, List, NoReturn, Optional
+from unittest.mock import patch
 
 import pytest
 
@@ -2791,3 +2793,125 @@ class TestRepr:
             ):
                 continue
             assert f"{attr}=" in repr_str
+
+
+@pytest.mark.skipif(not IS_LINUX, reason="Irrelevant on non-linux")
+class TestPrettyName:
+    """Test LinuxDistribution.name(pretty=True) fallbacks and precedence."""
+
+    def _make_os_release(
+        self, tmp_path: Path, content: str
+    ) -> "distro.LinuxDistribution":
+        etc_dir = tmp_path / "etc"
+        etc_dir.mkdir(exist_ok=True)
+        (etc_dir / "os-release").write_text(content, encoding="utf-8")
+        return distro.LinuxDistribution(root_dir=str(tmp_path))
+
+    def test_uses_os_release_name_and_version_when_pretty_name_missing(
+        self, tmp_path: Path
+    ) -> None:
+        dist = self._make_os_release(
+            tmp_path,
+            'ID=oracle\nNAME="Oracle Linux"\nVERSION_ID="8.10"\n',
+        )
+        assert dist.name(pretty=False) == "Oracle Linux"
+        assert dist.name(pretty=True) == "Oracle Linux 8.10"
+
+    def test_uses_os_release_name_and_codename_when_pretty_name_missing(
+        self, tmp_path: Path
+    ) -> None:
+        dist = self._make_os_release(
+            tmp_path,
+            'ID=custom\nNAME="Custom Linux"\nVERSION_ID="2.0"\nVERSION_CODENAME=two\n',
+        )
+        assert dist.name(pretty=False) == "Custom Linux"
+        assert dist.name(pretty=True) == "Custom Linux 2.0 (two)"
+
+    def test_uses_os_release_name_when_pretty_name_and_version_missing(
+        self, tmp_path: Path
+    ) -> None:
+        dist = self._make_os_release(tmp_path, 'ID=custom\nNAME="Custom Linux"\n')
+        assert dist.name(pretty=False) == "Custom Linux"
+        assert dist.name(pretty=True) == "Custom Linux"
+
+    def test_uses_lsb_distributor_id_when_description_missing(self) -> None:
+        dist = distro.LinuxDistribution(
+            include_lsb=False,
+            include_uname=False,
+            include_oslevel=False,
+            os_release_file="path-to-non-existing-file",
+            distro_release_file="path-to-non-existing-file",
+        )
+        dist.__dict__["_lsb_release_info"] = {
+            "distributor_id": "Ubuntu",
+            "description": "",
+            "release": "24.04",
+            "codename": "noble",
+        }
+        assert dist.name(pretty=False) == "Ubuntu"
+        assert dist.name(pretty=True) == "Ubuntu 24.04 (noble)"
+
+    def test_returns_empty_when_no_name_available_even_with_version(
+        self, tmp_path: Path
+    ) -> None:
+        dist = self._make_os_release(tmp_path, 'ID=custom\nVERSION_ID="2.5"\n')
+        assert dist.name(pretty=False) == ""
+        assert dist.name(pretty=True) == ""
+
+    def test_prefers_os_release_pretty_name_over_name(self, tmp_path: Path) -> None:
+        dist = self._make_os_release(
+            tmp_path,
+            'ID=exherbo\nNAME="Exherbo"\n'
+            'PRETTY_NAME="Exherbo Linux"\nVERSION_ID="1.0"\n',
+        )
+        assert dist.name(pretty=False) == "Exherbo"
+        assert dist.name(pretty=True) == "Exherbo Linux"
+
+    def test_prefers_lsb_description_when_os_release_pretty_name_missing(
+        self, tmp_path: Path
+    ) -> None:
+        dist = self._make_os_release(
+            tmp_path, 'ID=custom\nNAME="Custom"\nVERSION_ID="1.0"\n'
+        )
+        dist.__dict__["_lsb_release_info"] = {"description": "Custom 1.0 LTS"}
+        assert dist.name(pretty=True) == "Custom 1.0 LTS"
+
+    def test_with_distro_release_and_uname_fallbacks(self, tmp_path: Path) -> None:
+        etc_dir = tmp_path / "etc"
+        etc_dir.mkdir()
+        (etc_dir / "centos-release").write_text(
+            "CentOS release 5.11 (Final)\n", encoding="utf-8"
+        )
+        dist = distro.LinuxDistribution(root_dir=str(tmp_path))
+        assert dist.name(pretty=False) == "CentOS"
+        assert dist.name(pretty=True) == "CentOS 5.11 (Final)"
+
+        uname_dist = distro.LinuxDistribution(
+            include_lsb=False,
+            include_uname=False,
+            include_oslevel=False,
+            os_release_file="path-to-non-existing-file",
+            distro_release_file="path-to-non-existing-file",
+        )
+        uname_dist.__dict__["_uname_info"] = {
+            "id": "openbsd",
+            "name": "OpenBSD",
+            "release": "6.2",
+        }
+        assert uname_dist.name(pretty=False) == "OpenBSD"
+        assert uname_dist.name(pretty=True) == "OpenBSD 6.2"
+
+    def test_avoids_fallback_lookups_when_pretty_name_present(
+        self, tmp_path: Path
+    ) -> None:
+        os_release = tmp_path / "os-release"
+        os_release.write_text('PRETTY_NAME="Minimal OS 1.0"\n', encoding="utf-8")
+        dist = distro.LinuxDistribution(
+            include_lsb=True,
+            include_uname=True,
+            include_oslevel=False,
+            os_release_file=str(os_release),
+            distro_release_file="path-to-non-existing-file",
+        )
+        with patch("subprocess.check_output", side_effect=AssertionError("unexpected")):
+            assert dist.name(pretty=True) == "Minimal OS 1.0"
