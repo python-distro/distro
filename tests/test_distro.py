@@ -2677,6 +2677,33 @@ class TestOSReleaseParsing:
         assert props.get("id", None) == "ubuntu"
         assert props.get("version_id", None) == "24.04"
 
+    def test_os_release_file_with_bom(self, tmp_path: Any) -> None:
+        os_release_file = tmp_path / "os-release"
+        os_release_file.write_bytes(
+            b'\xef\xbb\xbfNAME="Test OS"\nID=testos\nVERSION_ID="1.2"\n'
+        )
+        dist = distro.LinuxDistribution(
+            include_lsb=False,
+            include_uname=False,
+            os_release_file=str(os_release_file),
+        )
+        assert dist.name() == "Test OS"
+        assert dist.id() == "testos"
+        assert dist.version() == "1.2"
+
+    def test_distro_release_file_with_bom(self, tmp_path: Any) -> None:
+        distro_release_file = tmp_path / "testos-release"
+        distro_release_file.write_bytes(b"\xef\xbb\xbfTest OS release 1.2 (Core)\n")
+        dist = distro.LinuxDistribution(
+            include_lsb=False,
+            include_uname=False,
+            os_release_file=str(tmp_path / "os-release"),
+            distro_release_file=str(distro_release_file),
+        )
+        assert dist.name() == "Test OS"
+        assert dist.version() == "1.2"
+        assert dist.codename() == "Core"
+
 
 @pytest.mark.skipif(not IS_LINUX, reason="Irrelevant on non-linux")
 class TestGlobal:
