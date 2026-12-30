@@ -117,7 +117,7 @@ NORMALIZED_DISTRO_ID = {
 
 # Pattern for content of distro release file (reversed)
 _DISTRO_RELEASE_CONTENT_REVERSED_PATTERN = re.compile(
-    r"(?:[^)]*\)(.*)\()? *(?:STL )?([\d.+\-a-z]*\d) *(?:esaeler *)?(.+)"
+    r"(?:[^)]*\)(.*)\()? *(?:STL )?([\d.+\-a-z]*\d) *(?:esaeler *)?(.+)?"
 )
 
 # Pattern for base file name of distro release file
@@ -126,6 +126,7 @@ _DISTRO_RELEASE_BASENAME_PATTERN = re.compile(r"(\w+)[-_](release|version)$")
 # Base file names to be looked up for if _UNIXCONFDIR is not readable.
 _DISTRO_RELEASE_BASENAMES = [
     "SuSE-release",
+    "alpine-release",
     "altlinux-release",
     "arch-release",
     "armbian-release",
@@ -1385,16 +1386,19 @@ class LinuxDistribution:
                     continue
                 filepath = os.path.join(self.etc_dir, basename)
                 distro_info = self._parse_distro_release_file(filepath)
-                # The name is always present if the pattern matches.
-                if "name" not in distro_info:
-                    continue
-                self.distro_release_file = filepath
-                break
+                if distro_info:
+                    self.distro_release_file = filepath
+                    break
             else:  # the loop didn't "break": no candidate.
                 return {}
 
         if match is not None:
             distro_info["id"] = match.group(1)
+
+            # Alpine Linux release files are not standard as they only contain
+            # a version.
+            if distro_info["id"] == "alpine" and not distro_info.get("name"):
+                distro_info["name"] = "Alpine Linux"
 
             # Armbian release files are not standard as they start with a
             # comment. Manually set name if it has not been inferred.
@@ -1448,8 +1452,8 @@ class LinuxDistribution:
         matches = _DISTRO_RELEASE_CONTENT_REVERSED_PATTERN.match(line[::-1])
         distro_info = {}
         if matches:
-            # regexp ensures non-None
-            distro_info["name"] = matches.group(3)[::-1]
+            if matches.group(3):
+                distro_info["name"] = matches.group(3)[::-1]
             if matches.group(2):
                 distro_info["version_id"] = matches.group(2)[::-1]
             if matches.group(1):
