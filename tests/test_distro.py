@@ -996,6 +996,29 @@ class TestSpecialRelease(DistroTestCase):
         desired_outcome = {"id": "empty"}
         self._test_outcome(desired_outcome)
 
+    def test_version_only_release(self) -> None:
+        distro_release = os.path.join(SPECIAL, "alpine-release")
+
+        self.distro = distro.LinuxDistribution(
+            include_lsb=False,
+            os_release_file="path-to-non-existing-file",
+            distro_release_file=distro_release,
+        )
+
+        desired_outcome = {
+            "id": "alpine",
+            "name": "Alpine Linux",
+            "pretty_name": "Alpine Linux 3.19.1",
+            "version": "3.19.1",
+            "pretty_version": "3.19.1",
+            "best_version": "3.19.1",
+            "codename": "",
+            "major_version": "3",
+            "minor_version": "19",
+            "build_number": "1",
+        }
+        self._test_outcome(desired_outcome)
+
     def test_dontincludeuname(self) -> None:
         self._setup_for_distro(os.path.join(TESTDISTROS, "distro", "dontincludeuname"))
 
