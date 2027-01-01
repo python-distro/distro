@@ -1355,7 +1355,13 @@ class LinuxDistribution:
         if self.distro_release_file:
             # If it was specified, we use it and parse what we can, even if
             # its file name or content does not match the expected pattern.
-            distro_info = self._parse_distro_release_file(self.distro_release_file)
+            release_file_found, distro_info = self._parse_distro_release_file(
+                self.distro_release_file
+            )
+            # A specified file that does not exist must not identify a distribution
+            # through its file name alone. An existing empty marker file still does.
+            if not release_file_found:
+                return {}
             basename = os.path.basename(self.distro_release_file)
             # The file name pattern for user-specified distro release files
             # is somewhat more tolerant (compared to when searching for the
@@ -1385,7 +1391,7 @@ class LinuxDistribution:
                 if match is None:
                     continue
                 filepath = os.path.join(self.etc_dir, basename)
-                distro_info = self._parse_distro_release_file(filepath)
+                _, distro_info = self._parse_distro_release_file(filepath)
                 if distro_info:
                     self.distro_release_file = filepath
                     break
@@ -1414,7 +1420,7 @@ class LinuxDistribution:
 
         return distro_info
 
-    def _parse_distro_release_file(self, filepath: str) -> Dict[str, str]:
+    def _parse_distro_release_file(self, filepath: str) -> Tuple[bool, Dict[str, str]]:
         """
         Parse a distro release file.
 
@@ -1423,18 +1429,22 @@ class LinuxDistribution:
         * filepath: Path name of the distro release file.
 
         Returns:
-            A dictionary containing all information items.
+            A tuple containing:
+                0. a boolean indicating whether the release file has been found
+                1. a dictionary containing all information items
         """
         try:
             with open(filepath, encoding="utf-8") as fp:
                 # Only parse the first line. For instance, on SLES there
                 # are multiple lines. We don't want them...
-                return self._parse_distro_release_content(fp.readline())
+                return True, self._parse_distro_release_content(fp.readline())
+        except FileNotFoundError:
+            return False, {}
         except OSError:
             # Ignore not being able to read a specific, seemingly version
             # related file.
             # See https://github.com/python-distro/distro/issues/162
-            return {}
+            return True, {}
 
     @staticmethod
     def _parse_distro_release_content(line: str) -> Dict[str, str]:

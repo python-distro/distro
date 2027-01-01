@@ -996,6 +996,19 @@ class TestSpecialRelease(DistroTestCase):
         desired_outcome = {"id": "empty"}
         self._test_outcome(desired_outcome)
 
+    def test_nonexistent_dist_release_file(self) -> None:
+        # A specified release file that does not exist must not identify
+        # a distribution through its file name alone, unlike an existing
+        # empty marker file (see `test_arch_dist_release` test).
+        self.distro = distro.LinuxDistribution(
+            include_lsb=False,
+            include_uname=False,
+            include_oslevel=False,
+            os_release_file="/path/to/non-existing/os-release",
+            distro_release_file="/path/to/non-existing/centos-release",
+        )
+        self._test_outcome({})
+
     def test_version_only_release(self) -> None:
         distro_release = os.path.join(SPECIAL, "alpine-release")
 
