@@ -957,6 +957,27 @@ class TestLSBRelease(DistroTestCase):
         }
         self._test_outcome(desired_outcome)
 
+    def test_nodescription_lsb_release(self) -> None:
+        self._setup_for_distro(
+            os.path.join(TESTDISTROS, "lsb", "ubuntu24_nodescription")
+        )
+
+        self.distro = distro.LinuxDistribution(
+            os_release_file="path-to-non-existing-file",
+            distro_release_file="path-to-non-existing-file",
+        )
+
+        desired_outcome = {
+            "id": "ubuntu",
+            "name": "Ubuntu",
+            "pretty_name": "Ubuntu 24.04 (noble)",
+            "version": "24.04",
+            "pretty_version": "24.04 (noble)",
+            "best_version": "24.04",
+            "codename": "noble",
+        }
+        self._test_outcome(desired_outcome)
+
     @pytest.mark.parametrize("errnum", ("001", "002", "126", "130", "255"))
     def test_lsb_release_error_level(self, errnum: str) -> None:
         self._setup_for_distro(os.path.join(TESTDISTROS, "lsb", f"lsb_rc{errnum}"))
@@ -1061,6 +1082,53 @@ class TestSpecialRelease(DistroTestCase):
         assert self.distro._uname_attr("id") == ""
         assert self.distro._uname_attr("name") == ""
         assert self.distro._uname_attr("release") == ""
+
+    def test_noprettyosrelease(self) -> None:
+        self._setup_for_distro(
+            os.path.join(TESTDISTROS, "distro", "noprettyosrelease")
+        )
+        self.distro = distro.LinuxDistribution()
+
+        desired_outcome = {
+            "id": "oracle",
+            "name": "Oracle Linux",
+            "pretty_name": "Oracle Linux 8.10",
+            "version": "8.10",
+            "pretty_version": "8.10",
+            "best_version": "8.10",
+            "major_version": "8",
+            "minor_version": "10",
+        }
+        self._test_outcome(desired_outcome)
+
+    def test_noversionosrelease(self) -> None:
+        self._setup_for_distro(
+            os.path.join(TESTDISTROS, "distro", "noversionosrelease")
+        )
+        self.distro = distro.LinuxDistribution()
+
+        desired_outcome = {
+            "id": "oracle",
+            "name": "Oracle Linux",
+            "pretty_name": "Oracle Linux",
+        }
+        self._test_outcome(desired_outcome)
+
+    def test_versiononlyosrelease(self) -> None:
+        self._setup_for_distro(
+            os.path.join(TESTDISTROS, "distro", "versiononlyosrelease")
+        )
+        self.distro = distro.LinuxDistribution()
+
+        desired_outcome = {
+            "id": "custom",
+            "version": "2.5",
+            "pretty_version": "2.5",
+            "best_version": "2.5",
+            "major_version": "2",
+            "minor_version": "5",
+        }
+        self._test_outcome(desired_outcome)
 
     def test_usrlibosreleaseonly(self) -> None:
         self._setup_for_distro(
